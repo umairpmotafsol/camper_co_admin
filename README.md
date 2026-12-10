@@ -28,7 +28,7 @@ The server checks the email and password, then sets an `httpOnly` session cookie
 
 | Area | Pages | What the admin can do |
 | --- | --- | --- |
-| Dashboard | `/` | Today's figures, new website requests (confirm or cancel), upcoming hires with ID/payment/readiness, customers waiting on documents, CSV export |
+| Dashboard | `/` | Today's figures, new website requests (confirm or cancel), customers waiting on documents, CSV export of upcoming hires |
 | Bookings | `/bookings`, `/bookings/new`, `/bookings/[ref]` | Filter by stage, search, export. Take phone bookings (clash-checked against bookings and blocked dates). For a booking: confirm/cancel/reopen, a pre-collection checklist, record a licence check, request the balance, record payments, mark requested payments received, take or refund the deposit, and keep notes |
 | Hire agreement | `/bookings/[ref]/agreement` | Generate, mark as sent, mark as signed, print or save as PDF |
 | Damage sheet | `/bookings/[ref]/damage` | Collection and return checks: mileage, fuel, cleanliness, 8 exterior panels, 10 interior items, photos, sign-off, print |
