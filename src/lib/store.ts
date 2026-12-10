@@ -1,6 +1,6 @@
 "use client";
 
-/* The hire desk's data, kept in this browser until camper_co_backend exists. Components read it
+/* The admin's data, kept in this browser until camper_co_backend exists. Components read it
    with useDB(); every change goes through update() in actions.ts, which saves and re-renders. */
 
 import { useSyncExternalStore } from "react";

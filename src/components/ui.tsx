@@ -11,7 +11,7 @@ import { ArrowLeft } from "./Icons";
 /** The store, once the shell has loaded it. Only used below <Shell>. */
 export function useData(): DB {
   const db = useDB();
-  if (!db) throw new Error("The hire desk data isn't loaded yet.");
+  if (!db) throw new Error("The admin data isn't loaded yet.");
   return db;
 }
 

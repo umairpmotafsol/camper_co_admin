@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { use, useState } from "react";
 import { CustomerForm } from "@/components/CustomerForm";
 import { Plus } from "@/components/Icons";
+import { MarkReceived } from "@/components/PaymentDialog";
 import { Figs, IdTag, PageHead, PayTag, ReadyTag, Reg, StageTag, Tabs, rowLink, useData } from "@/components/ui";
 import { requestDocuments, updateCustomer } from "@/lib/actions";
 import { DOC_LABEL, REQUIRED_DOCS, bookingsOf, customerStats, docOf, idStatus, money, readiness, stage, vehicleOf } from "@/lib/derive";
@@ -101,7 +102,7 @@ export function CustomerDetail({ params }: { params: Promise<{ id: string }> }) 
                   <td>{p.kind}</td>
                   <td>{p.status === "pending" ? "Card or transfer" : p.method}</td>
                   <td className="r">{gbp(p.kind === "Deposit refund" ? -p.amount : p.amount)}</td>
-                  <td>{p.status === "received" ? <span className="tag ok">Received</span> : <span className="tag warn">Requested</span>}</td>
+                  <td>{p.status === "received" ? <span className="tag ok">Received</span> : <span className="stack" style={{ gap: 6 }}><span className="tag warn">Requested</span><MarkReceived id={p.id} /></span>}</td>
                 </tr>
               )) : <tr className="empty-row"><td colSpan={6}>No payments yet.</td></tr>}
             </tbody>

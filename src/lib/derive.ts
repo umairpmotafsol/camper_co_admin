@@ -90,7 +90,7 @@ export function clashes(db: DB, slug: string, from: string, to: string, except?:
   return daysOf(from, to).some((d) => booked.has(d) || blocked.has(d));
 }
 
-/** On hire while a hire is out; otherwise whatever the team last set. */
+/** On hire while a hire is out; otherwise whatever the admin last set. */
 export function vehicleStatus(db: DB, v: Vehicle, today = todayISO()): VehicleStatus {
   if (db.bookings.some((b) => b.vanSlug === v.slug && stage(b, today) === "on_hire")) return "on_hire";
   return v.status === "on_hire" ? "available" : v.status;

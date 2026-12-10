@@ -1,6 +1,6 @@
 "use client";
 
-/* Every change the hire desk can make. Each one matches an endpoint the backend will offer;
+/* Every change the admin can make. Each one matches an endpoint the backend will offer;
    until then they write to the local store. */
 
 import { clashes, money } from "./derive";
@@ -32,7 +32,7 @@ export type NewBooking = {
   pet: boolean;
 };
 
-/** A booking taken by the team (by phone or in person). It's confirmed straight away. */
+/** A booking taken by the admin (by phone or in person). It's confirmed straight away. */
 export function createBooking(input: NewBooking): string {
   let reference = "";
   update((db) => {
@@ -186,3 +186,9 @@ export const setEnquiryStatus = (id: string, status: "new" | "handled") =>
   update((db) => { const e = db.enquiries.find((x) => x.id === id); if (e) e.status = status; });
 
 export type { Booking };
+
+/* ---------- notifications ---------- */
+
+/** Mark notifications as read, which takes them off the bell and the notifications page. */
+export const markNoticesRead = (ids: string[]) =>
+  update((db) => { db.readNotices = [...new Set([...(db.readNotices ?? []), ...ids])]; });

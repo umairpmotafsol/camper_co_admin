@@ -8,7 +8,7 @@ const fraunces = Fraunces({ subsets: ["latin"], axes: ["opsz"], variable: "--fon
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Hire desk | The Camper Co", template: "%s | Hire desk" },
+  title: { default: "Admin | The Camper Co", template: "%s | Admin" },
   robots: { index: false, follow: false },
   icons: { icon: "/logo.webp" },
 };

@@ -186,7 +186,7 @@ export function BookingDetail({ params }: { params: Promise<{ ref: string }> }) 
           <section className="panel sticker form" aria-labelledby="notes-title">
             <h2 id="notes-title">Hire notes</h2>
             <label className="visually-hidden" htmlFor="notes">Hire notes</label>
-            <textarea id="notes" className="textarea" value={notes ?? b.notes} onChange={(e) => { setNotes(e.target.value); setSavedNotes(false); }} placeholder="Anything the team should know about this hire." />
+            <textarea id="notes" className="textarea" value={notes ?? b.notes} onChange={(e) => { setNotes(e.target.value); setSavedNotes(false); }} placeholder="Anything to remember about this hire." />
             <div className="form-actions">
               <button className="btn btn-sm" type="button" disabled={notes === null || notes === b.notes} onClick={() => { saveBookingNotes(b.reference, notes ?? ""); setSavedNotes(true); }}>Save note</button>
               {savedNotes && <span className="saved" role="status">Saved</span>}

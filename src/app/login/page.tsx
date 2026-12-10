@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default function LoginPage() {
-  return <LoginForm />;
+  return <Suspense fallback={<p className="loading" style={{ padding: 40 }}>Loading…</p>}><LoginForm /></Suspense>;
 }

@@ -1,4 +1,4 @@
-/* The hire desk's records. Field names follow the public site and the planned backend. */
+/* The admin's records. Field names follow the public site and the planned backend. */
 
 export type Category = "Campervan" | "Motorhome";
 export type VehicleStatus = "available" | "on_hire" | "in_prep" | "off_road";
@@ -37,7 +37,7 @@ export type Customer = {
   notes: string;
 };
 
-/** Website requests arrive as pending; staff confirm or cancel them. */
+/** Website requests arrive as pending; the admin confirms or cancels them. */
 export type RequestStatus = "pending" | "confirmed" | "cancelled";
 
 export type AgreementStatus = "none" | "draft" | "sent" | "signed";
@@ -112,7 +112,7 @@ export type CustomerDocument = {
   reviewedAt: string;
 };
 
-/** A request for documents sent to a customer, so the team can see who has been chased. */
+/** A request for documents sent to a customer, so the admin can see who has been chased. */
 export type DocumentRequest = { customerId: string; kind: DocumentKind; requestedAt: string };
 
 export type Enquiry = {
@@ -133,4 +133,6 @@ export type DB = {
   documents: CustomerDocument[];
   documentRequests: DocumentRequest[];
   enquiries: Enquiry[];
+  /** Ids of notifications the admin has read. Missing in data saved before the bell existed. */
+  readNotices?: string[];
 };

@@ -1,68 +1,35 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { MIN_PASSCODE, setupPasscode, signIn, useSession } from "@/lib/auth";
+import { useSearchParams } from "next/navigation";
+import { useActionState } from "react";
 import { Field } from "@/components/ui";
+import { signIn, type SignInState } from "./actions";
 
-/** First visit: create the team passcode. After that: sign in with it. */
+/** Admin sign-in. The email and password are checked on the server against the environment. */
 export function LoginForm() {
-  const session = useSession();
-  const router = useRouter();
-  const [code, setCode] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (session === "signed-in") router.replace("/");
-  }, [session, router]);
-
-  if (!session || session === "signed-in") return <p className="loading" style={{ padding: 40 }}>Loading…</p>;
-  const setup = session === "setup";
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (setup) {
-      if (code.length < MIN_PASSCODE) return setError(`Use at least ${MIN_PASSCODE} characters.`);
-      if (code !== confirm) return setError("The two passcodes don't match.");
-    }
-    setBusy(true);
-    try {
-      await (setup ? setupPasscode(code) : signIn(code));
-      router.replace("/");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
-      setBusy(false);
-    }
-  }
+  const from = useSearchParams().get("from") ?? "/";
+  const [state, action, pending] = useActionState<SignInState, FormData>(signIn, {});
 
   return (
     <main className="login">
-      <form className="panel sticker form" onSubmit={submit} noValidate>
+      <form className="panel sticker form" action={action}>
         <div>
           <Image src="/logo.webp" alt="The Camper Co" width={150} height={40} priority />
-          <h1>{setup ? "Create a staff passcode" : "Sign in to the hire desk"}</h1>
-          <p className="muted">
-            {setup
-              ? "This protects customer bookings and documents. Choose something long and memorable, and share it only with the team."
-              : "Enter the team passcode."}
-          </p>
+          <h1>Admin sign in</h1>
+          <p className="muted">Sign in with your admin email and password.</p>
         </div>
-        <Field id="code" label={setup ? "New staff passcode" : "Staff passcode"} help={setup ? `At least ${MIN_PASSCODE} characters.` : undefined}>
-          <input id="code" className="input" type="password" autoComplete={setup ? "new-password" : "current-password"} value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
+        <input type="hidden" name="from" value={from} />
+        <Field id="email" label="Email">
+          <input id="email" name="email" className="input" type="email" inputMode="email" autoComplete="username" defaultValue={state.email} key={state.email} required autoFocus />
         </Field>
-        {setup && (
-          <Field id="confirm" label="Confirm passcode">
-            <input id="confirm" className="input" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-          </Field>
-        )}
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? <span className="spinner" aria-hidden="true" /> : null}
-          {setup ? "Save passcode and sign in" : "Sign in"}
+        <Field id="password" label="Password">
+          <input id="password" name="password" className="input" type="password" autoComplete="current-password" required />
+        </Field>
+        {state.error && <p className="form-error" role="alert">{state.error}</p>}
+        <button className="btn btn-primary" type="submit" disabled={pending}>
+          {pending ? <span className="spinner" aria-hidden="true" /> : null}
+          Sign in
         </button>
       </form>
     </main>

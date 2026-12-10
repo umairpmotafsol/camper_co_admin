@@ -1,4 +1,4 @@
-/** Downloads rows as a CSV file the team can open in a spreadsheet. */
+/** Downloads rows as a CSV file the admin can open in a spreadsheet. */
 export function downloadCsv(name: string, header: string[], rows: (string | number)[][]) {
   const cell = (v: string | number) => {
     const s = String(v ?? "");

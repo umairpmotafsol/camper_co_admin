@@ -1,4 +1,4 @@
-/* Sample records for the hire desk until camper_co_backend exists. Dates are counted from the
+/* Sample records for the admin until camper_co_backend exists. Dates are counted from the
    day the desk is first opened, so the dashboard always has hires out, coming up and returned. */
 
 import vansData from "./vans-data.json";
