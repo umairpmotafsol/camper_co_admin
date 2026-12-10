@@ -10,7 +10,6 @@ const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", displa
 export const metadata: Metadata = {
   title: { default: "Admin | The Camper Co", template: "%s | Admin" },
   robots: { index: false, follow: false },
-  icons: { icon: "/logo.webp" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
