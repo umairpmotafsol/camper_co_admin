@@ -155,9 +155,9 @@ export function seed(): DB {
     });
     if (status !== "confirmed") continue;
     const paid = p.paid ?? total;
-    payments.push({ id: `p${pid++}`, reference: p.ref, date: addDays(created, 1), kind: paid < total ? "Part payment" : "Hire charge", method: paid < total ? "Bank transfer" : "Card", amount: paid, status: "received" });
+    payments.push({ id: `p${pid++}`, reference: p.ref, date: addDays(created, 1), kind: paid < total ? "Part payment" : "Hire charge", method: paid < total ? "Bank transfer" : "Stripe", amount: paid, status: "received" });
     if (returned) payments.push({ id: `p${pid++}`, reference: p.ref, date: addDays(to, 2), kind: "Deposit refund", method: "Card", amount: v.deposit, status: "received" });
-    if (p.pending) payments.push({ id: `p${pid++}`, reference: p.ref, date: addDays(t, -6), kind: "Balance", method: "Card", amount: p.pending, status: "pending" });
+    if (p.pending) payments.push({ id: `p${pid++}`, reference: p.ref, date: addDays(t, -6), kind: "Balance", method: "Stripe", amount: p.pending, status: "pending" });
   }
 
   // Documents: every hirer has sent theirs except Janet; a few still wait for a check.

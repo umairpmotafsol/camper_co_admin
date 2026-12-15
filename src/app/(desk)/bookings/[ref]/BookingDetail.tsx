@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { use, useState } from "react";
 import { Check } from "@/components/Icons";
-import { MarkReceived, RecordPaymentDialog } from "@/components/PaymentDialog";
+import { CopyPayLink, MarkReceived, RecordPaymentDialog } from "@/components/PaymentDialog";
 import { Figs, PageHead, ReadyTag, Reg, StageTag, useData } from "@/components/ui";
 import { recordLicenceCheck, requestBalance, requestDocuments, saveBookingNotes, setDeposit, setRequestStatus } from "@/lib/actions";
-import { DOC_LABEL, REQUIRED_DOCS, checklist, customerOf, docOf, money, readiness, stage, vehicleOf } from "@/lib/derive";
+import { DOC_LABEL, REQUIRED_DOCS, checklist, customerOf, docOf, methodLabel, money, readiness, stage, vehicleOf } from "@/lib/derive";
 import { dayYear, gbp, longDay, miles, plainDay, plural } from "@/lib/format";
 import type { DocumentKind } from "@/lib/types";
 
@@ -43,6 +43,7 @@ export function BookingDetail({ params }: { params: Promise<{ ref: string }> }) 
     payment: m.balance > 0 ? (
       <span className="form-actions">
         {m.requested < m.balance && <button className="btn btn-sm" type="button" onClick={() => requestBalance(b.reference)}>Request</button>}
+        <CopyPayLink reference={b.reference} />
         <button className="btn btn-sm btn-primary" type="button" onClick={() => setPaying(true)}>Record</button>
       </span>
     ) : null,
@@ -124,7 +125,7 @@ export function BookingDetail({ params }: { params: Promise<{ ref: string }> }) 
                     <tr key={p.id}>
                       <td>{dayYear(p.date)}</td>
                       <td>{p.kind}</td>
-                      <td>{p.status === "pending" ? "Card or transfer" : p.method}</td>
+                      <td>{methodLabel(p)}</td>
                       <td className="r">{p.kind === "Deposit refund" ? gbp(-p.amount) : gbp(p.amount)}</td>
                       <td>{p.status === "received" ? <span className="tag ok">Received</span> : <span className="form-actions"><span className="tag warn">Requested</span><MarkReceived id={p.id} /></span>}</td>
                     </tr>
@@ -143,7 +144,15 @@ export function BookingDetail({ params }: { params: Promise<{ ref: string }> }) 
                 {b.depositStatus === "held" && <> <button className="link-btn" type="button" onClick={() => { if (confirm(`Refund the ${gbp(m.deposit)} deposit for ${b.reference}?`)) setDeposit(b.reference, "refunded"); }}>Refund deposit</button></>}
               </dd>
             </dl>
-            {b.status === "confirmed" && m.balance > 0 && <div className="form-actions" style={{ marginTop: 14 }}><button className="btn btn-primary btn-sm" type="button" onClick={() => setPaying(true)}>Record payment</button></div>}
+            {b.status === "confirmed" && m.balance > 0 && (
+              <>
+                <div className="form-actions" style={{ marginTop: 14 }}>
+                  <button className="btn btn-primary btn-sm" type="button" onClick={() => setPaying(true)}>Record payment</button>
+                  <CopyPayLink reference={b.reference} />
+                </div>
+                <p className="muted" style={{ marginTop: 8, fontSize: ".88rem" }}>Send the payment link to the customer. They can pay the balance by card on the website, all at once or in parts, and each payment appears here automatically.</p>
+              </>
+            )}
           </section>
         </div>
 

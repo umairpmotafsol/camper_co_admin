@@ -4,6 +4,7 @@ import { useState } from "react";
 import { markPaymentReceived, recordPayment } from "@/lib/actions";
 import { customerOf, money } from "@/lib/derive";
 import { gbp, todayISO } from "@/lib/format";
+import { payLink } from "@/lib/site";
 import type { PaymentKind, PaymentMethod } from "@/lib/types";
 import { Dialog, Field, useData } from "./ui";
 
@@ -43,6 +44,7 @@ export function RecordPaymentDialog({ open, onClose, reference }: { open: boolea
           </Field>
         )}
         {booking && <p className="muted">Balance on {booking.reference}: <b>{gbp(balance)}</b></p>}
+        <p className="muted">For money taken by bank transfer, cash or the card machine. Online card payments made through the website&apos;s payment link are recorded automatically.</p>
         <div className="form-grid">
           <Field id="pay-amount" label="Amount (£)">
             <input id="pay-amount" className="input" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} placeholder={balance ? String(balance) : ""} />
@@ -82,4 +84,19 @@ export function MarkReceived({ id }: { id: string }) {
       <button className="btn btn-sm" type="button" onClick={() => markPaymentReceived(id, method)}>Mark received</button>
     </span>
   );
+}
+
+/** Copies the website link where the customer pays this booking's balance by card, in full or in parts. */
+export function CopyPayLink({ reference, className = "btn btn-sm" }: { reference: string; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(payLink(reference));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      prompt("Copy the payment link:", payLink(reference));
+    }
+  }
+  return <button className={className} type="button" onClick={copy} aria-live="polite">{copied ? "Link copied" : "Copy payment link"}</button>;
 }

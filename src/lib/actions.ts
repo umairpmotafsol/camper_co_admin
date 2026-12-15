@@ -102,13 +102,14 @@ export function recordPayment(p: { reference: string; amount: number; method: Pa
   });
 }
 
-/** Ask for whatever is still owed, shown as a pending payment until it arrives. */
+/** Ask for whatever is still owed, shown as a pending payment until it arrives. The customer pays it online
+    through the payment link (see payLink), or another way that the admin then marks as received. */
 export function requestBalance(ref: string) {
   update((db) => {
     const b = findBooking(db, ref);
     const m = money(db, b);
     const due = m.balance - m.requested;
-    if (due > 0) db.payments.push({ id: "p" + code(8), reference: ref, date: todayISO(), kind: "Balance", method: "Card", amount: due, status: "pending" });
+    if (due > 0) db.payments.push({ id: "p" + code(8), reference: ref, date: todayISO(), kind: "Balance", method: "Stripe", amount: due, status: "pending" });
   });
 }
 

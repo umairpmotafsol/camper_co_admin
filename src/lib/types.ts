@@ -83,7 +83,8 @@ export type Booking = {
   notes: string;
 };
 
-export type PaymentMethod = "Card" | "Bank transfer" | "Cash";
+/** "Stripe" is a card payment the customer made online through the website; the backend records it from Stripe's webhook. */
+export type PaymentMethod = "Stripe" | "Card" | "Bank transfer" | "Cash";
 export type PaymentStatus = "received" | "pending";
 export type PaymentKind = "Hire charge" | "Part payment" | "Balance" | "Deposit refund";
 

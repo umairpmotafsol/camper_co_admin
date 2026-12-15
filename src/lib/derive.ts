@@ -1,7 +1,7 @@
 /* Facts worked out from the records: money owed, hire stage, ID status, readiness. */
 
 import { addDays, daysOf, nightsBetween, todayISO } from "./format";
-import type { Booking, Customer, CustomerDocument, DB, DocumentKind, Vehicle, VehicleStatus } from "./types";
+import type { Booking, Customer, CustomerDocument, DB, DocumentKind, Payment, Vehicle, VehicleStatus } from "./types";
 
 export const EXTRA_DRIVER_FEE = 25;
 export const PET_DEPOSIT = 150;
@@ -108,3 +108,7 @@ export function customerStats(db: DB, customerId: string) {
 
 export const inNextDays = (iso: string, days: number, today = todayISO()) => iso >= today && iso <= addDays(today, days);
 export const sameMonth = (iso: string, today = todayISO()) => iso.slice(0, 7) === today.slice(0, 7);
+
+/** How a payment was made, in words. A requested balance waits for the customer to use their payment link. */
+export const methodLabel = (p: Pick<Payment, "status" | "method">) =>
+  p.status === "pending" ? "Payment link sent" : p.method === "Stripe" ? "Online card (Stripe)" : p.method;

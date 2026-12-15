@@ -5,11 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "@/app/login/actions";
+import { SITE_URL } from "@/lib/site";
 import { useDB } from "@/lib/store";
 import { Bell } from "./Bell";
 import { Close, Menu } from "./Icons";
-
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 /** Sidebar, bell and the work area. src/proxy.ts sends signed-out visitors to /login before this renders. */
 export function Shell({ children }: { children: React.ReactNode }) {

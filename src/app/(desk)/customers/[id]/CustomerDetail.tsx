@@ -8,7 +8,7 @@ import { Plus } from "@/components/Icons";
 import { MarkReceived } from "@/components/PaymentDialog";
 import { Figs, IdTag, PageHead, PayTag, ReadyTag, Reg, StageTag, Tabs, rowLink, useData } from "@/components/ui";
 import { requestDocuments, updateCustomer } from "@/lib/actions";
-import { DOC_LABEL, REQUIRED_DOCS, bookingsOf, customerStats, docOf, idStatus, money, readiness, stage, vehicleOf } from "@/lib/derive";
+import { DOC_LABEL, REQUIRED_DOCS, bookingsOf, customerStats, docOf, idStatus, methodLabel, money, readiness, stage, vehicleOf } from "@/lib/derive";
 import { dayYear, gbp, plainDay, plural, shortDay } from "@/lib/format";
 import type { DocumentKind } from "@/lib/types";
 
@@ -100,7 +100,7 @@ export function CustomerDetail({ params }: { params: Promise<{ id: string }> }) 
                   <td>{dayYear(p.date)}</td>
                   <td><Link href={`/bookings/${p.reference}`}>{p.reference}</Link></td>
                   <td>{p.kind}</td>
-                  <td>{p.status === "pending" ? "Card or transfer" : p.method}</td>
+                  <td>{methodLabel(p)}</td>
                   <td className="r">{gbp(p.kind === "Deposit refund" ? -p.amount : p.amount)}</td>
                   <td>{p.status === "received" ? <span className="tag ok">Received</span> : <span className="stack" style={{ gap: 6 }}><span className="tag warn">Requested</span><MarkReceived id={p.id} /></span>}</td>
                 </tr>

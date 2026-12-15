@@ -10,7 +10,7 @@ npm run dev          # http://localhost:3000
 npm run build && npx next start -p 3200
 ```
 
-Optional: set `NEXT_PUBLIC_SITE_URL` to the public site's address for the "View public website" link. It defaults to `http://localhost:3000`.
+Set `NEXT_PUBLIC_SITE_URL` to the public site's address. It is used for the "View public website" link and the customer payment links ("Copy payment link" on a booking). It defaults to `http://localhost:3000`.
 
 The admin signs in at `/login` with an email and password kept in environment variables. Copy `.env.example` to `.env.local` and set:
 
@@ -29,7 +29,7 @@ The server checks the email and password, then sets an `httpOnly` session cookie
 | Area | Pages | What the admin can do |
 | --- | --- | --- |
 | Dashboard | `/` | Today's figures, new website requests (confirm or cancel), customers waiting on documents, CSV export of upcoming hires |
-| Bookings | `/bookings`, `/bookings/new`, `/bookings/[ref]` | Filter by stage, search, export. Take phone bookings (clash-checked against bookings and blocked dates). For a booking: confirm/cancel/reopen, a pre-collection checklist, record a licence check, request the balance, record payments, mark requested payments received, take or refund the deposit, and keep notes |
+| Bookings | `/bookings`, `/bookings/new`, `/bookings/[ref]` | Filter by stage, search, export. Take phone bookings (clash-checked against bookings and blocked dates). For a booking: confirm/cancel/reopen, a pre-collection checklist, record a licence check, request the balance, record payments, copy the customer's online payment link, mark requested payments received, take or refund the deposit, and keep notes |
 | Hire agreement | `/bookings/[ref]/agreement` | Generate, mark as sent, mark as signed, print or save as PDF |
 | Damage sheet | `/bookings/[ref]/damage` | Collection and return checks: mileage, fuel, cleanliness, 8 exterior panels, 10 interior items, photos, sign-off, print |
 | Customers & payments | `/customers`, `/customers/new`, `/customers/[id]` | One list of customers with their ID status and payment status (Paid / Part paid / Unpaid, balance due on upcoming and current hires). Monthly money figures, filter by balance due, paid or ID status, search, record a payment, export customers or a payment statement, add, edit. A customer shows their bookings, payments (mark requested ones received), documents and notes, with a "New booking" shortcut. `/payments` redirects here |
