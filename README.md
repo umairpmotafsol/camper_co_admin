@@ -28,7 +28,7 @@ The server checks the email and password, then sets an `httpOnly` session cookie
 
 | Area | Pages | What the admin can do |
 | --- | --- | --- |
-| Dashboard | `/` | Today's figures, an Upcoming bookings table (7 / 14 / 30 / 60 days / All, 7 by default) with each hirer's payment and document status and Hire agreement / Damage sheet buttons, customers waiting on documents, CSV export of upcoming hires |
+| Dashboard | `/` | Four figures that jump to their lists: **Currently out**, **Upcoming hires**, **Overdue ID** and **Overdue payments** (overdue = pick-up within 30 days, `OVERDUE_DAYS` in `src/lib/notifications.ts`). Lists: Currently out (back date, payment, Out sheet / In sheet buttons), Upcoming hires (7 / 14 / 30 / 60 days / All, 7 by default, with payment, documents, Hire agreement and Out sheet), Overdue ID, Overdue payments and Refunds pending. CSV export of upcoming hires |
 | Bookings | `/bookings`, `/bookings/new`, `/bookings/[ref]` | Filter by stage, search, export. Take phone bookings (clash-checked against bookings and blocked dates). Website bookings arrive already confirmed; there is no approval step. For a booking: cancel or restore (only if the dates are still free), a pre-collection checklist, record a licence check, request the balance, record payments, copy the customer's online payment link, mark requested payments received, take or refund the deposit, and keep notes |
 | Hire agreement | `/bookings/[ref]/agreement` | A digital agreement with a signing pad on the hirer's signature line: the hirer ticks to accept, signs (finger, stylus, mouse or a USB pen pad) and presses Done; the signature, both names and the charges at signing are saved to the booking. Cancel a signature to sign again; print or save as PDF |
 | Out & in sheets | `/bookings/[ref]/damage?sheet=out\|in` | The **out sheet** (vehicle going out) and **in sheet** (vehicle coming in): mileage, fuel, cleanliness, 8 exterior panels, 10 interior items, 12 fixed photo angles (the same on both, so each pair can be compared; the in sheet shows the out photo as a guide), close-ups, and the customer's signature on the pad. Save progress before signing; a signed sheet is locked until the signature is cancelled |
@@ -84,3 +84,11 @@ On a booking that's upcoming or on hire, **Extend hire** picks a new return date
 ## Refund pending
 
 Once a booking's in sheet is saved and its deposit is held, it is **Refund pending** (`refundPending()`): shown in the Bookings list (its own tab), on the booking page (**Compare & refund**), on the in sheet, and in the dashboard's **Refunds pending** panel. The damage report settles it three ways: **Full refund** (charges waived), **Refund minus deductions** (charges kept from the deposit, the rest refunded, anything more asked for) or **No refund** (the whole deposit kept; a note to the customer is required). The choice is stored as `assessment.outcome`.
+
+## Phones
+
+Tables with the `t-stack` class (dashboard lists, Bookings) turn into cards under 760px wide, using each cell's `data-label`, so nothing needs sideways scrolling. The out sheet (`?sheet=out`) and in sheet (`?sheet=in`) are separate pages with separate buttons.
+
+### Phone layout
+
+Under 1000px wide the sidebar is replaced by a top bar (menu button, search, bell) and a floating bottom tab bar (Dashboard, Bookings, Prep, More). Searching a booking reference opens it; anything else opens `/bookings?q=`. Under 760px the dashboard figures become a 2×2 grid of cards and booking lists use `BookingCard` (number plate and status, name and amount, van and dates, then the paperwork buttons) instead of tables. `/bookings?show=on_hire|upcoming|refund|returned|cancelled` opens a tab directly.

@@ -52,7 +52,7 @@ export function BookingDetail({ params }: { params: Promise<{ ref: string }> }) 
       </span>
     ) : null,
     agreement: <Link className="btn btn-sm" href={`/bookings/${b.reference}/agreement`}>{b.agreement.status === "signed" ? "Open" : "Sign"}</Link>,
-    damage: <Link className="btn btn-sm" href={`/bookings/${b.reference}/damage`}>{b.damage.collection ? "Open" : "Start"}</Link>,
+    damage: <Link className="btn btn-sm" href={`/bookings/${b.reference}/damage?sheet=out`}>{b.damage.collection ? "Open" : "Start"}</Link>,
   };
 
   return (
@@ -67,7 +67,8 @@ export function BookingDetail({ params }: { params: Promise<{ ref: string }> }) 
             <button className="btn" type="button" onClick={() => { try { restoreBooking(b.reference); } catch (e) { alert((e as Error).message); } }}>Restore booking</button>
           ) : <>
             <Link className="btn" href={`/bookings/${b.reference}/agreement`}>Hire agreement</Link>
-            <Link className="btn" href={`/bookings/${b.reference}/damage`}>Out &amp; in sheets</Link>
+            <Link className="btn" href={`/bookings/${b.reference}/damage?sheet=out`}>Out sheet</Link>
+            {s !== "upcoming" && <Link className="btn" href={`/bookings/${b.reference}/damage?sheet=in`}>In sheet</Link>}
             {(s === "on_hire" || s === "returned") && <Link className={`btn${refundPending(b) ? " btn-primary" : ""}`} href={`/bookings/${b.reference}/report`}>{refundPending(b) ? "Compare & refund" : "Damage report"}</Link>}
             {(s === "upcoming" || s === "on_hire") && !pendingExtension(b) && <button className="btn btn-primary" type="button" onClick={() => setExtending(true)}>Extend hire</button>}
             {s === "upcoming" && <button className="btn btn-danger" type="button" onClick={() => setCancelling(true)}>Cancel booking</button>}

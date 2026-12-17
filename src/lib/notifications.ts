@@ -5,8 +5,10 @@ import { DOC_LABEL, customerOf, money, stage, vehicleOf } from "./derive";
 import { addDays, gbp, parseDay, shortDay, todayISO } from "./format";
 import type { DB } from "./types";
 
-/** A balance counts as overdue once pick-up is this many days away. */
-export const BALANCE_DUE_DAYS = 14;
+/** Payments and ID count as overdue once pick-up is this many days away or less. */
+export const OVERDUE_DAYS = 30;
+/** Kept for the notification wording. */
+export const BALANCE_DUE_DAYS = OVERDUE_DAYS;
 /** Website bookings made in the last this many days show as new. */
 export const NEW_BOOKING_DAYS = 7;
 

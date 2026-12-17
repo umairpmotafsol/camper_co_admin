@@ -97,6 +97,8 @@ type Plan = {
 const PLANS: Plan[] = [
   { ref: "TC-7QK2MP", customer: "c05", van: "shirley", start: -5, nights: 7, out: "on" },
   { ref: "TC-R4NB8D", customer: "c01", van: "robyn", start: -3, nights: 6, out: "on", people: 5 },
+  // Out now and due back today, with money still owed: a test of how a hire on the road looks.
+  { ref: "TC-T8WX3N", customer: "c12", van: "kayden", start: -2, nights: 2, out: "on", paid: 150, licence: true },
   { ref: "TC-W2HF6X", customer: "c08", van: "freddie", start: 2, nights: 4, licence: true },
   { ref: "TC-M8DH3L", customer: "c03", van: "millie", start: 4, nights: 5, paid: 200, pending: 400, licence: true, agreement: "draft", notes: "Balance promised by bank transfer before Friday." },
   { ref: "TC-J6TY9A", customer: "c07", van: "jack", start: 6, nights: 3, paid: 60, pending: 120 },

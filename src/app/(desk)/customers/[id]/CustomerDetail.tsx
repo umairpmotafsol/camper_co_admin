@@ -85,7 +85,7 @@ export function CustomerDetail({ params }: { params: Promise<{ id: string }> }) 
                     <td>{st === "cancelled" ? "—" : <PayTag balance={m.balance} paid={m.paid} />}</td>
                     <td>{st === "upcoming" ? <ReadyTag value={readiness(db, b)} /> : <StageTag stage={st} />}</td>
                     <td className="r">{gbp(m.total)}</td>
-                    <td>{b.status === "confirmed" && <span className="form-actions"><Link href={`/bookings/${b.reference}/agreement`}>Agreement</Link><Link href={`/bookings/${b.reference}/damage`}>Damage</Link></span>}</td>
+                    <td>{b.status === "confirmed" && <span className="form-actions"><Link href={`/bookings/${b.reference}/agreement`}>Agreement</Link><Link href={`/bookings/${b.reference}/damage?sheet=out`}>Out sheet</Link><Link href={`/bookings/${b.reference}/damage?sheet=in`}>In sheet</Link></span>}</td>
                   </tr>
                 );
               }) : <tr className="empty-row"><td colSpan={7}>No bookings yet.</td></tr>}

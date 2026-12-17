@@ -31,11 +31,15 @@ export function PageHead({ title, intro, back, actions, tags }: { title: React.R
   );
 }
 
-export function Figs({ items }: { items: { label: string; value: React.ReactNode; note?: string }[] }) {
+/** Headline figures. With href a figure opens its list; "alert" marks one that needs attention. */
+export function Figs({ items }: { items: { label: string; value: React.ReactNode; note?: string; href?: string; alert?: boolean }[] }) {
   return (
     <dl className="figs" style={{ "--n": items.length } as React.CSSProperties}>
       {items.map((f) => (
-        <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd>{f.note && <small>{f.note}</small>}</div>
+        <div key={f.label} className={[f.href && "has-link", f.alert && "is-alert"].filter(Boolean).join(" ") || undefined}>
+          <dt>{f.label}</dt><dd>{f.value}</dd>{f.note && <small>{f.note}</small>}
+          {f.href && <a className="fig-link" href={f.href} aria-label={`${f.label}: ${typeof f.value === "string" || typeof f.value === "number" ? f.value : ""}. Show the list`} />}
+        </div>
       ))}
     </dl>
   );

@@ -29,14 +29,21 @@ function blank(kind: DamageSheet["kind"], b: Booking, customerName: string, mile
   };
 }
 
+/** The out sheet (?sheet=out) and the in sheet (?sheet=in) are separate pages; each starts fresh. */
 export function DamageSheetView({ params }: { params: Promise<{ ref: string }> }) {
   const ref = decodeURIComponent(use(params).ref);
   const db = useData();
   const b = db.bookings.find((x) => x.reference === ref);
+  const asked = useSearchParams().get("sheet");
+  const kind: DamageSheet["kind"] = asked === "in" ? "return" : asked === "out" ? "collection" : b?.damage.collection && !b.damage.return && todayISO() >= b.to ? "return" : "collection";
+  return <SheetPage key={kind} reference={ref} kind={kind} />;
+}
+
+function SheetPage({ reference: ref, kind }: { reference: string; kind: DamageSheet["kind"] }) {
+  const db = useData();
+  const b = db.bookings.find((x) => x.reference === ref);
   const c = b && customerOf(db, b.customerId);
   const v = b && vehicleOf(db, b.vanSlug);
-  const asked = useSearchParams().get("sheet");
-  const [kind, setKind] = useState<DamageSheet["kind"]>(asked === "in" ? "return" : asked === "out" ? "collection" : b?.damage.collection && !b.damage.return && todayISO() >= b.to ? "return" : "collection");
   const [sheet, setSheet] = useState<DamageSheet | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
@@ -127,7 +134,9 @@ export function DamageSheetView({ params }: { params: Promise<{ ref: string }> }
             <h2 id="hire-title">{kind === "collection" ? "Vehicle going out" : "Vehicle coming in"}</h2>
             <p><Reg value={v.registration} /> {shortDay(b.from)} → {shortDay(b.to)}</p>
           </div>
-          <div className="no-print">{seg(kind, [["collection", `Out sheet${b.damage.collection ? " ✓" : ""}`], ["return", `In sheet${b.damage.return ? " ✓" : ""}`]], (k) => { setKind(k); setErrors([]); setSaved(false); setAccepted(false); setPad(null); setPadKey((n) => n + 1); }, "Which check")}</div>
+          <p className="no-print sheet-switch">{kind === "collection"
+            ? <>This is the <b>out sheet</b>, done when the van goes out. <Link href={`/bookings/${b.reference}/damage?sheet=in`}>Open the in sheet</Link>{b.damage.return ? " (done)" : ""}</>
+            : <>This is the <b>in sheet</b>, done when the van comes back. <Link href={`/bookings/${b.reference}/damage?sheet=out`}>Open the out sheet</Link>{b.damage.collection ? " (done)" : " (not done yet)"}</>}</p>
           <fieldset className="lock" disabled={locked}>
           <div className="form-grid">
             <Field id="mileage" label={kind === "collection" ? "Mileage out" : "Mileage in"}>
