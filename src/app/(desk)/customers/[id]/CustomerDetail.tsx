@@ -7,12 +7,12 @@ import { CustomerForm } from "@/components/CustomerForm";
 import { Plus } from "@/components/Icons";
 import { MarkReceived } from "@/components/PaymentDialog";
 import { Figs, IdTag, PageHead, PayTag, ReadyTag, Reg, StageTag, Tabs, rowLink, useData } from "@/components/ui";
-import { requestDocuments, updateCustomer } from "@/lib/actions";
-import { DOC_LABEL, REQUIRED_DOCS, bookingsOf, customerStats, docOf, idStatus, methodLabel, money, readiness, stage, vehicleOf } from "@/lib/derive";
+import { adjustCredit, requestDocuments, updateCustomer } from "@/lib/actions";
+import { DOC_LABEL, REQUIRED_DOCS, bookingsOf, creditOf, customerStats, docOf, idStatus, methodLabel, money, readiness, stage, vehicleOf } from "@/lib/derive";
 import { dayYear, gbp, plainDay, plural, shortDay } from "@/lib/format";
 import type { DocumentKind } from "@/lib/types";
 
-type Tab = "bookings" | "payments" | "documents" | "notes";
+type Tab = "bookings" | "payments" | "documents" | "notes" | "credit";
 
 export function CustomerDetail({ params }: { params: Promise<{ id: string }> }) {
   const id = use(params).id;
@@ -30,6 +30,8 @@ export function CustomerDetail({ params }: { params: Promise<{ id: string }> }) 
   const payments = db.payments.filter((p) => refs.has(p.reference)).sort((a, b) => b.date.localeCompare(a.date));
   const docs = db.documents.filter((d) => d.customerId === c.id).sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
   const s = customerStats(db, c.id);
+  const credit = creditOf(db, c.id);
+  const creditHistory = (db.credits ?? []).filter((x) => x.customerId === c.id);
   const missing = REQUIRED_DOCS.filter((k) => !docOf(db, c.id, k));
   const requests = db.documentRequests.filter((r) => r.customerId === c.id);
 
@@ -54,6 +56,7 @@ export function CustomerDetail({ params }: { params: Promise<{ id: string }> }) 
         { label: "Total hires", value: s.hires, note: "Confirmed bookings" },
         { label: "Lifetime spend", value: gbp(s.spent), note: "Hire charges paid" },
         { label: "Outstanding", value: gbp(s.outstanding), note: "Balance to collect" },
+        { label: "Account credit", value: gbp(credit), note: credit ? "To use on a future hire" : "None" },
         { label: "Next hire", value: s.next ? shortDay(s.next.from) : "—", note: s.next ? vehicleOf(db, s.next.vanSlug)?.name : "Nothing booked" },
       ]} />
 
@@ -62,6 +65,7 @@ export function CustomerDetail({ params }: { params: Promise<{ id: string }> }) 
           { value: "bookings", label: "Bookings", count: own.length },
           { value: "payments", label: "Payments", count: payments.length },
           { value: "documents", label: "Documents", count: docs.length },
+          { value: "credit", label: "Credit", count: creditHistory.length },
           { value: "notes", label: "Notes" },
         ]} />
       </div>
@@ -131,6 +135,8 @@ export function CustomerDetail({ params }: { params: Promise<{ id: string }> }) 
         </section>
       )}
 
+      {tab === "credit" && <CreditPanel customerId={c.id} name={c.fullName} />}
+
       {tab === "notes" && (
         <section className="panel sticker form">
           <label className="visually-hidden" htmlFor="cnotes">Notes about {c.fullName}</label>
@@ -142,5 +148,59 @@ export function CustomerDetail({ params }: { params: Promise<{ id: string }> }) 
         </section>
       )}
     </>
+  );
+}
+
+/** A customer's account credit: the balance, every change, and adding or taking away credit by hand. */
+function CreditPanel({ customerId, name }: { customerId: string; name: string }) {
+  const db = useData();
+  const [mode, setMode] = useState<"add" | "remove">("add");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const credit = creditOf(db, customerId);
+  const history = (db.credits ?? []).filter((x) => x.customerId === customerId).sort((a, b) => b.at.localeCompare(a.at));
+
+  function save(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      adjustCredit(customerId, (mode === "add" ? 1 : -1) * Number(amount), reason);
+      setAmount(""); setReason(""); setError("");
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  return (
+    <div className="cols">
+      <section className="panel sticker" aria-labelledby="credit-title">
+        <div className="panel-head"><h2 id="credit-title">Credit history</h2></div>
+        {history.length ? (
+          <ul className="rows credit-list">
+            {history.map((x) => (
+              <li key={x.id}>
+                <span>{x.reason}{x.reference && <> · <Link href={`/bookings/${x.reference}`}>{x.reference}</Link></>}<span className="sub">{plainDay(x.at)}</span></span>
+                <b className={x.amount < 0 ? "muted" : undefined}>{x.amount > 0 ? "+" : "−"}{gbp(Math.abs(x.amount))}</b>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="muted">{name} has never had account credit. It&apos;s added when a booking is cancelled with credit, or by hand here.</p>}
+      </section>
+      <aside className="panel sticker form" aria-labelledby="adjust-title">
+        <h2 id="adjust-title">Account credit</h2>
+        <p className="credit-total">{gbp(credit)}</p>
+        <p className="muted" style={{ fontSize: ".88rem" }}>Offered when you make a new booking for {name.split(" ")[0]}, and can be applied on any booking with a balance.</p>
+        <form className="form" onSubmit={save}>
+          <div className="segment" role="group" aria-label="Add or take away">
+            <button type="button" aria-pressed={mode === "add"} onClick={() => setMode("add")}>Add credit</button>
+            <button type="button" aria-pressed={mode === "remove"} onClick={() => setMode("remove")} disabled={credit <= 0}>Take away</button>
+          </div>
+          <span className="money-field"><span aria-hidden="true">£</span><input className="input" inputMode="numeric" aria-label="Amount in pounds" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} /></span>
+          <input className="input" aria-label="Reason" placeholder={mode === "add" ? "Reason, e.g. Goodwill for the heater fault" : "Reason, e.g. Refunded by bank transfer"} value={reason} onChange={(e) => setReason(e.target.value)} />
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <button className="btn btn-primary" type="submit" disabled={!(Number(amount) > 0) || !reason.trim()}>{mode === "add" ? "Add" : "Take away"} {Number(amount) > 0 ? gbp(Number(amount)) : "credit"}</button>
+        </form>
+      </aside>
+    </div>
   );
 }

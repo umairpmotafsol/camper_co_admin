@@ -4,9 +4,11 @@ import Link from "next/link";
 import { use, useState } from "react";
 import { Check } from "@/components/Icons";
 import { CopyPayLink, MarkReceived, RecordPaymentDialog } from "@/components/PaymentDialog";
+import { ApplyCredit, CancelDialog, CancelledNote } from "@/components/CancelDialog";
+import { ExtendDialog, ExtensionStatus } from "@/components/ExtendDialog";
 import { Figs, PageHead, ReadyTag, Reg, StageTag, useData } from "@/components/ui";
-import { recordLicenceCheck, requestBalance, requestDocuments, saveBookingNotes, setDeposit, setRequestStatus } from "@/lib/actions";
-import { DOC_LABEL, REQUIRED_DOCS, checklist, customerOf, docOf, methodLabel, money, readiness, stage, vehicleOf } from "@/lib/derive";
+import { recordLicenceCheck, requestBalance, requestDocuments, restoreBooking, saveBookingNotes, setDeposit } from "@/lib/actions";
+import { DOC_LABEL, REQUIRED_DOCS, checklist, customerOf, docOf, methodLabel, money, pendingExtension, rateText, readiness, stage, vehicleOf, refundPending } from "@/lib/derive";
 import { dayYear, gbp, longDay, miles, plainDay, plural } from "@/lib/format";
 import type { DocumentKind } from "@/lib/types";
 
@@ -15,6 +17,8 @@ export function BookingDetail({ params }: { params: Promise<{ ref: string }> }) 
   const db = useData();
   const b = db.bookings.find((x) => x.reference === ref);
   const [paying, setPaying] = useState(false);
+  const [extending, setExtending] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [endorsements, setEndorsements] = useState("0");
   const [checkingLicence, setCheckingLicence] = useState(false);
   const [notes, setNotes] = useState<string | null>(null);
@@ -47,7 +51,7 @@ export function BookingDetail({ params }: { params: Promise<{ ref: string }> }) 
         <button className="btn btn-sm btn-primary" type="button" onClick={() => setPaying(true)}>Record</button>
       </span>
     ) : null,
-    agreement: <Link className="btn btn-sm" href={`/bookings/${b.reference}/agreement`}>{b.agreement.status === "none" ? "Generate" : "Open"}</Link>,
+    agreement: <Link className="btn btn-sm" href={`/bookings/${b.reference}/agreement`}>{b.agreement.status === "signed" ? "Open" : "Sign"}</Link>,
     damage: <Link className="btn btn-sm" href={`/bookings/${b.reference}/damage`}>{b.damage.collection ? "Open" : "Start"}</Link>,
   };
 
@@ -57,25 +61,29 @@ export function BookingDetail({ params }: { params: Promise<{ ref: string }> }) 
         back={{ href: "/bookings", label: "All bookings" }}
         title={b.reference}
         intro={`${c?.fullName} · ${v?.name} · ${plural(m.nights, "night")}${b.source === "website" ? " · booked on the website" : ""}`}
-        tags={<><StageTag stage={s} />{(s === "upcoming" || s === "request") && <ReadyTag value={readiness(db, b)} />}{s === "upcoming" && <span className="tag muted">{todo ? `${plural(todo, "thing")} to sort` : "All paperwork done"}</span>}</>}
+        tags={<><StageTag stage={s} />{refundPending(b) && <span className="tag warn">Refund pending</span>}{s === "upcoming" && <ReadyTag value={readiness(db, b)} />}{s === "upcoming" && <span className="tag muted">{todo ? `${plural(todo, "thing")} to sort` : "All paperwork done"}</span>}</>}
         actions={
-          b.status === "pending" ? <>
-            <button className="btn btn-primary" type="button" onClick={() => setRequestStatus(b.reference, "confirmed")}>Confirm booking</button>
-            <button className="btn btn-danger" type="button" onClick={() => setRequestStatus(b.reference, "cancelled")}>Cancel request</button>
-          </> : b.status === "cancelled" ? (
-            <button className="btn" type="button" onClick={() => setRequestStatus(b.reference, "pending")}>Reopen as request</button>
+          b.status === "cancelled" ? (
+            <button className="btn" type="button" onClick={() => { try { restoreBooking(b.reference); } catch (e) { alert((e as Error).message); } }}>Restore booking</button>
           ) : <>
             <Link className="btn" href={`/bookings/${b.reference}/agreement`}>Hire agreement</Link>
-            <Link className="btn" href={`/bookings/${b.reference}/damage`}>Damage sheet</Link>
-            {s === "upcoming" && <button className="btn btn-danger" type="button" onClick={() => { if (confirm(`Cancel ${b.reference}? The dates will be freed.`)) setRequestStatus(b.reference, "cancelled"); }}>Cancel booking</button>}
+            <Link className="btn" href={`/bookings/${b.reference}/damage`}>Out &amp; in sheets</Link>
+            {(s === "on_hire" || s === "returned") && <Link className={`btn${refundPending(b) ? " btn-primary" : ""}`} href={`/bookings/${b.reference}/report`}>{refundPending(b) ? "Compare & refund" : "Damage report"}</Link>}
+            {(s === "upcoming" || s === "on_hire") && !pendingExtension(b) && <button className="btn btn-primary" type="button" onClick={() => setExtending(true)}>Extend hire</button>}
+            {s === "upcoming" && <button className="btn btn-danger" type="button" onClick={() => setCancelling(true)}>Cancel booking</button>}
           </>
         }
       />
 
+      <CancelledNote booking={b} />
+      <ExtensionStatus booking={b} />
+      {cancelling && <CancelDialog booking={b} open={cancelling} onClose={() => setCancelling(false)} />}
+      {extending && <ExtendDialog booking={b} open={extending} onClose={() => setExtending(false)} />}
+
       <Figs items={[
         { label: "Collection", value: plainDay(b.from), note: "15:00 · Leeds depot" },
         { label: "Return", value: plainDay(b.to), note: "11:00 · Leeds depot" },
-        { label: "Hire total", value: gbp(m.total), note: `${gbp(b.pricePerNight)} × ${plural(m.nights, "night")}${b.extraDriver ? " + extra driver" : ""}` },
+        { label: "Hire total", value: gbp(m.total), note: `${plural(m.nights, "night")} at ${rateText(b.nightly, b.pricePerNight)}${b.extraDriver ? " + extra driver" : ""}` },
         { label: "Balance", value: gbp(m.balance), note: m.balance ? `${gbp(m.paid)} paid so far` : "Paid in full" },
       ]} />
 
@@ -115,8 +123,9 @@ export function BookingDetail({ params }: { params: Promise<{ ref: string }> }) 
           <section className="panel sticker" aria-labelledby="pay-title">
             <div className="panel-head">
               <h2 id="pay-title">Payment history</h2>
-              <p>{plural(m.nights, "night")} · {gbp(b.pricePerNight)}/night</p>
+              <p>{plural(m.nights, "night")} · {rateText(b.nightly, b.pricePerNight)}</p>
             </div>
+            <ApplyCredit booking={b} />
             <div className="table-wrap">
               <table className="t">
                 <thead><tr><th>Date</th><th>Description</th><th>Method</th><th className="r">Amount</th><th>Status</th></tr></thead>
@@ -139,9 +148,10 @@ export function BookingDetail({ params }: { params: Promise<{ ref: string }> }) 
               <dt>Balance</dt><dd><b>{gbp(m.balance)}</b></dd>
               <dt>Security deposit</dt>
               <dd>
-                {gbp(m.deposit)}{b.pet ? " (includes pet deposit)" : ""} · {{ not_taken: "taken at collection", held: "held", refunded: "refunded" }[b.depositStatus]}
+                {gbp(m.deposit)}{b.pet ? " (includes pet deposit)" : ""} · {{ not_taken: "taken at collection", held: "held", refunded: "refunded", settled: "settled after the return check" }[b.depositStatus]}
                 {live && b.depositStatus === "not_taken" && <> <button className="link-btn" type="button" onClick={() => setDeposit(b.reference, "held")}>Mark as taken</button></>}
-                {b.depositStatus === "held" && <> <button className="link-btn" type="button" onClick={() => { if (confirm(`Refund the ${gbp(m.deposit)} deposit for ${b.reference}?`)) setDeposit(b.reference, "refunded"); }}>Refund deposit</button></>}
+                {b.depositStatus === "held" && s === "returned" && <> <Link className="link-btn" href={`/bookings/${b.reference}/report`}>Settle it in the damage report</Link></>}
+                {b.depositStatus === "held" && s !== "returned" && <> <button className="link-btn" type="button" onClick={() => { if (confirm(`Refund the ${gbp(m.deposit)} deposit for ${b.reference}?`)) setDeposit(b.reference, "refunded"); }}>Refund deposit</button></>}
               </dd>
             </dl>
             {b.status === "confirmed" && m.balance > 0 && (

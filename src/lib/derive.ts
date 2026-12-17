@@ -1,6 +1,6 @@
 /* Facts worked out from the records: money owed, hire stage, ID status, readiness. */
 
-import { addDays, daysOf, nightsBetween, todayISO } from "./format";
+import { addDays, daysOf, gbp, nightsBetween, todayISO } from "./format";
 import type { Booking, Customer, CustomerDocument, DB, DocumentKind, Payment, Vehicle, VehicleStatus } from "./types";
 
 export const EXTRA_DRIVER_FEE = 25;
@@ -8,28 +8,81 @@ export const PET_DEPOSIT = 150;
 export const REQUIRED_DOCS: DocumentKind[] = ["photo_id", "proof_of_address"];
 export const DOC_LABEL: Record<DocumentKind, string> = { photo_id: "Photo ID", proof_of_address: "Proof of address", licence: "Driving licence" };
 
+/** A vehicle's price for one night: its own price for that date, or the standard price. */
+export const nightPrice = (v: Vehicle, day: string) => v.prices?.[day] ?? v.pricePerNight;
+
+/** The price of each night of a stay, and the hire charge. */
+export function priceStay(v: Vehicle, from: string, to: string) {
+  const perNight = daysOf(from, to).map((d) => nightPrice(v, d));
+  return { perNight, hire: perNight.reduce((s, n) => s + n, 0) };
+}
+
+/** The nightly rate in words: "£120/night", or "£100–£140/night" when it varies by date. */
+export function rateText(nightly: number[] | undefined, flat: number) {
+  if (!nightly?.length) return `${gbp(flat)}/night`;
+  const lo = Math.min(...nightly), hi = Math.max(...nightly);
+  return lo === hi ? `${gbp(lo)}/night` : `${gbp(lo)}–${gbp(hi)}/night`;
+}
+
+/** A customer's account credit, in pounds. */
+export const creditOf = (db: DB, customerId: string) =>
+  (db.credits ?? []).filter((c) => c.customerId === customerId).reduce((s, c) => s + c.amount, 0);
+
+/** Back, in sheet done, deposit still held and not yet settled: the team needs to compare the sheets
+    and refund in full, refund minus deductions, or keep the deposit. */
+export const refundPending = (b: Booking) =>
+  b.status === "confirmed" && !!b.damage.return && b.depositStatus === "held" && b.assessment?.status !== "final";
+
+/** The extension waiting for the customer, if there is one. */
+export const pendingExtension = (b: Booking) => (b.extensions ?? []).find((x) => x.status === "sent");
+
 export function money(db: DB, b: Booking) {
   const nights = nightsBetween(b.from, b.to);
-  const hire = b.pricePerNight * nights;
+  const hire = b.nightly?.length ? b.nightly.reduce((s, n) => s + n, 0) : b.pricePerNight * nights;
   const extras = b.extraDriver ? EXTRA_DRIVER_FEE : 0;
   const total = hire + extras;
-  const charges = db.payments.filter((p) => p.reference === b.reference && p.kind !== "Deposit refund");
+  // Hire money only: deposit refunds and damage charges are kept apart.
+  const charges = db.payments.filter((p) => p.reference === b.reference && p.kind !== "Deposit refund" && p.kind !== "Damage charge");
   const paid = charges.filter((p) => p.status === "received").reduce((s, p) => s + p.amount, 0);
   const requested = charges.filter((p) => p.status === "pending").reduce((s, p) => s + p.amount, 0);
   return { nights, hire, extras, total, paid, requested, balance: Math.max(0, total - paid), deposit: b.deposit + (b.pet ? PET_DEPOSIT : 0) };
 }
 
-export type Stage = "request" | "upcoming" | "on_hire" | "returned" | "cancelled";
+/** The agreement's state in a few words, for checklists. */
+export function agreementDetail(b: Booking) {
+  const a = b.agreement;
+  if (a.status !== "signed") return a.status === "sent" ? "Sent, awaiting signature" : "Not signed yet";
+  if (!a.signature) return "Signed on paper";
+  return `Signed by ${a.signature.hirerName}`;
+}
+
+/** Where the customer's signed paperwork stands, in a sentence. */
+export function paperworkNote(b: Booking, kind: "collection" | "return", email: string) {
+  const sent = (b.emails ?? []).filter((e) => e.kind === kind && e.status === "sent").at(-1);
+  const waiting = (b.emails ?? []).find((e) => e.kind === kind && e.status === "waiting");
+  if (kind === "return") {
+    if (waiting) return `The signed return damage sheet will be emailed to ${waiting.to} once the backend is connected.`;
+    if (sent) return `The signed return damage sheet was emailed to ${sent.to}.`;
+    return `Once the customer signs, the return damage sheet is emailed to ${email}.`;
+  }
+  if (waiting) return `The signed hire agreement and collection damage sheet will be emailed together to ${waiting.to} once the backend is connected.`;
+  if (sent) return `The signed hire agreement and collection damage sheet were emailed to ${sent.to}.`;
+  const agreed = !!b.agreement.signature, out = !!b.damage.collection?.signature;
+  if (agreed && !out) return `When the collection damage sheet is signed too, both are emailed together to ${email}.`;
+  if (out && !agreed) return `When the hire agreement is signed too, both are emailed together to ${email}.`;
+  return `Once the hire agreement and the collection damage sheet are both signed, they're emailed together to ${email}.`;
+}
+
+export type Stage = "upcoming" | "on_hire" | "returned" | "cancelled";
 
 export function stage(b: Booking, today = todayISO()): Stage {
   if (b.status === "cancelled") return "cancelled";
-  if (b.status === "pending") return "request";
   if (today < b.from) return "upcoming";
   if (today < b.to || (today === b.to && !b.damage.return)) return "on_hire";
   return "returned";
 }
 
-export const STAGE_LABEL: Record<Stage, string> = { request: "New request", upcoming: "Upcoming", on_hire: "On hire", returned: "Returned", cancelled: "Cancelled" };
+export const STAGE_LABEL: Record<Stage, string> = { upcoming: "Upcoming", on_hire: "On hire", returned: "Returned", cancelled: "Cancelled" };
 
 export type IdStatus = "checked" | "review" | "missing";
 export const ID_LABEL: Record<IdStatus, string> = { checked: "Checked", review: "To review", missing: "Missing" };
@@ -65,8 +118,8 @@ export function checklist(db: DB, b: Booking) {
     { key: "docs", label: "Photo ID and proof of address", done: id === "checked", detail: id === "checked" ? "Verified" : id === "review" ? "Uploaded, waiting for a check" : "Not uploaded yet" },
     { key: "licence", label: "Driving licence check", done: !!b.licenceCheck, detail: b.licenceCheck ? `Checked with DVLA, ${b.licenceCheck.endorsements} endorsement${b.licenceCheck.endorsements === 1 ? "" : "s"}` : "Not checked yet" },
     { key: "payment", label: "Payment in full", done: m.balance === 0, detail: m.balance === 0 ? "Hire paid in full" : `£${m.balance.toLocaleString("en-GB")} still to collect` },
-    { key: "agreement", label: "Hire agreement", done: b.agreement.status === "signed", detail: { none: "Not generated yet", draft: "Draft generated, not sent", sent: "Sent, awaiting signature", signed: "Signed" }[b.agreement.status] },
-    { key: "damage", label: "Damage sheet", done: !!b.damage.collection, detail: b.damage.collection ? "Completed at collection" : "Done on the walk-around at collection" },
+    { key: "agreement", label: "Hire agreement", done: b.agreement.status === "signed", detail: agreementDetail(b) },
+    { key: "damage", label: "Out sheet", done: !!b.damage.collection?.confirmed, detail: !b.damage.collection ? "Done on the walk-around at collection" : b.damage.collection.signature ? `Signed by ${b.damage.collection.signature.name} at collection` : b.damage.collection.confirmed ? "Signed on paper at collection" : "Saved, waiting for the customer's signature" },
   ];
 }
 
@@ -74,12 +127,14 @@ export const customerOf = (db: DB, id: string): Customer | undefined => db.custo
 export const vehicleOf = (db: DB, slug: string): Vehicle | undefined => db.vehicles.find((v) => v.slug === slug);
 export const bookingsOf = (db: DB, customerId: string) => db.bookings.filter((b) => b.customerId === customerId).sort((a, b) => b.from.localeCompare(a.from));
 
-/** Live bookings hold their nights; cancelled ones and requests don't block the calendar. */
+/** Live bookings hold their nights; cancelled ones don't block the calendar. */
 export function bookedNights(db: DB, slug: string, except?: string) {
   const map = new Map<string, Booking>();
   for (const b of db.bookings) {
     if (b.vanSlug !== slug || b.status !== "confirmed" || b.reference === except) continue;
     for (const d of daysOf(b.from, b.to)) map.set(d, b);
+    // Nights offered as an extension are held while the customer signs and pays.
+    for (const x of b.extensions ?? []) if (x.status === "sent") for (const d of daysOf(x.from, x.to)) map.set(d, b);
   }
   return map;
 }
@@ -111,4 +166,4 @@ export const sameMonth = (iso: string, today = todayISO()) => iso.slice(0, 7) ==
 
 /** How a payment was made, in words. A requested balance waits for the customer to use their payment link. */
 export const methodLabel = (p: Pick<Payment, "status" | "method">) =>
-  p.status === "pending" ? "Payment link sent" : p.method === "Stripe" ? "Online card (Stripe)" : p.method;
+  p.status === "pending" ? "Payment link sent" : p.method === "Stripe" ? "Online card (Stripe)" : p.method === "Deposit" ? "Kept from deposit" : p.method === "Account credit" ? "Paid with account credit" : p.method;

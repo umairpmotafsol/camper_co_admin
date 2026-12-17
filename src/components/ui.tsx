@@ -74,7 +74,7 @@ export function Who({ name, sub }: { name: string; sub?: React.ReactNode }) {
 export const Reg = ({ value }: { value: string }) => <span className="reg">{value}</span>;
 
 export function StageTag({ stage }: { stage: Stage }) {
-  const tone = { request: "brand", upcoming: "", on_hire: "dark", returned: "muted", cancelled: "bad" }[stage];
+  const tone = { upcoming: "", on_hire: "dark", returned: "muted", cancelled: "bad" }[stage];
   return <span className={`tag ${tone}`}>{STAGE_LABEL[stage]}</span>;
 }
 export function IdTag({ status }: { status: IdStatus }) {

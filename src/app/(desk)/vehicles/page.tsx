@@ -6,6 +6,7 @@ import { Download, Plus } from "@/components/Icons";
 import { PageHead, Reg, Tabs, VehicleTag, useData } from "@/components/ui";
 import { downloadCsv } from "@/lib/csv";
 import { customerOf, stage, vehicleStatus } from "@/lib/derive";
+import { prepOf } from "@/lib/prep";
 import { firstName, gbp, miles, shortDay, todayISO } from "@/lib/format";
 import type { VehicleStatus } from "@/lib/types";
 
@@ -52,10 +53,10 @@ export default function VehiclesPage() {
               <VehicleTag status={status} />
             </div>
             <div className="veh-body">
-              <p><Reg value={v.registration} /> <span className="veh-meta">{miles(v.mileage)}</span></p>
+              <p><Reg value={v.registration} /> <span className="veh-meta">{miles(v.mileage)}</span> {prepOf(v).status === "dirty" ? <Link className="tag bad" href={`/prep/${v.slug}`}>Dirty</Link> : <span className="tag ok">Ready</span>}</p>
               <h2>{v.name}</h2>
               <p className="veh-meta">{v.category} · {v.transmission} · sleeps {v.berths} · {v.seats} seats</p>
-              <p><b>{gbp(v.pricePerNight)}</b> <span className="veh-meta">per night</span></p>
+              <p><b>{gbp(v.pricePerNight)}</b> <span className="veh-meta">per night standard{Object.keys(v.prices ?? {}).some((d) => d >= t) ? " · seasonal prices set" : ""}</span></p>
               <p className="veh-meta">
                 {out ? `On hire until ${shortDay(out.to)} · ${who(out.customerId)}` : next ? `Next hire ${shortDay(next.from)} · ${who(next.customerId)}` : "No hires booked"}
               </p>

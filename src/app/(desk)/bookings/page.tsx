@@ -6,11 +6,11 @@ import { useState } from "react";
 import { Download, Plus } from "@/components/Icons";
 import { IdTag, PageHead, PayTag, ReadyTag, Reg, Search, StageTag, Tabs, Who, matches, rowLink, useData } from "@/components/ui";
 import { downloadCsv } from "@/lib/csv";
-import { customerOf, idStatus, money, readiness, stage, vehicleOf, type Stage } from "@/lib/derive";
+import { customerOf, idStatus, money, readiness, stage, vehicleOf, type Stage, refundPending } from "@/lib/derive";
 import { gbp, shortDay, todayISO } from "@/lib/format";
 
-type Filter = "all" | Stage;
-const ORDER: Record<Stage, number> = { request: 0, on_hire: 1, upcoming: 2, returned: 3, cancelled: 4 };
+type Filter = "all" | Stage | "refund";
+const ORDER: Record<Stage, number> = { on_hire: 0, upcoming: 1, returned: 2, cancelled: 3 };
 
 export default function BookingsPage() {
   const db = useData();
@@ -23,7 +23,8 @@ export default function BookingsPage() {
     .map((b) => ({ b, s: stage(b, today), c: customerOf(db, b.customerId), v: vehicleOf(db, b.vanSlug), m: money(db, b) }))
     .sort((x, y) => ORDER[x.s] - ORDER[y.s] || (x.s === "returned" || x.s === "cancelled" ? y.b.from.localeCompare(x.b.from) : x.b.from.localeCompare(y.b.from)));
   const count = (s: Stage) => rows.filter((r) => r.s === s).length;
-  const shown = rows.filter((r) => (filter === "all" || r.s === filter) && matches(q, r.b.reference, r.c?.fullName, r.c?.email, r.v?.name, r.v?.registration));
+  const refunds = rows.filter((r) => refundPending(r.b)).length;
+  const shown = rows.filter((r) => (filter === "all" || (filter === "refund" ? refundPending(r.b) : r.s === filter)) && matches(q, r.b.reference, r.c?.fullName, r.c?.email, r.v?.name, r.v?.registration));
 
   function exportCsv() {
     downloadCsv(`bookings-${today}`, ["Reference", "Status", "Pickup", "Return", "Customer", "Email", "Phone", "Vehicle", "Registration", "People", "Total", "Paid", "Balance", "Deposit", "Source"],
@@ -43,9 +44,9 @@ export default function BookingsPage() {
       <div className="toolbar">
         <Tabs label="Show bookings" value={filter} onChange={setFilter} options={[
           { value: "all", label: "All", count: rows.length },
-          { value: "request", label: "New requests", count: count("request") },
           { value: "upcoming", label: "Upcoming", count: count("upcoming") },
           { value: "on_hire", label: "On hire", count: count("on_hire") },
+          { value: "refund", label: "Refund pending", count: refunds },
           { value: "returned", label: "Completed", count: count("returned") },
           { value: "cancelled", label: "Cancelled", count: count("cancelled") },
         ]} />
@@ -62,7 +63,7 @@ export default function BookingsPage() {
                 <td><b>{v?.name}</b><span className="sub">{v && <Reg value={v.registration} />} {v?.category}</span></td>
                 <td><IdTag status={idStatus(db, b.customerId)} /></td>
                 <td>{s === "cancelled" ? "—" : <PayTag balance={m.balance} paid={m.paid} />}</td>
-                <td>{s === "upcoming" || s === "request" ? <ReadyTag value={readiness(db, b)} /> : <StageTag stage={s} />}</td>
+                <td>{s === "upcoming" ? <ReadyTag value={readiness(db, b)} /> : refundPending(b) ? <span className="tag warn">Refund pending</span> : <StageTag stage={s} />}</td>
                 <td className="r"><b>{gbp(m.total)}</b><span className="sub">{gbp(m.paid)} paid</span></td>
               </tr>
             )) : <tr className="empty-row"><td colSpan={7}>No bookings match. Try another filter or search.</td></tr>}

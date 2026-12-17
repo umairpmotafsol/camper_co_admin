@@ -5,8 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "@/app/login/actions";
+import { dirtyVans } from "@/lib/prep";
 import { SITE_URL } from "@/lib/site";
-import { useDB } from "@/lib/store";
+import { useDB, resetDemo } from "@/lib/store";
 import { Bell } from "./Bell";
 import { Close, Menu } from "./Icons";
 
@@ -18,14 +19,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   if (!db) return <p className="loading" style={{ padding: 40 }}>Loading admin…</p>;
 
-  const requests = db.bookings.filter((b) => b.status === "pending").length;
   const toReview = db.documents.filter((d) => d.status === "to_review").length;
   const newEnquiries = db.enquiries.filter((e) => e.status === "new").length;
 
   const groups = [
     { title: "Overview", items: [{ href: "/", label: "Dashboard" }] },
-    { title: "Hires", items: [{ href: "/bookings", label: "Bookings", badge: requests }, { href: "/customers", label: "Customers & payments" }, { href: "/enquiries", label: "Enquiries", badge: newEnquiries }] },
-    { title: "Fleet", items: [{ href: "/vehicles", label: "Vehicles" }, { href: "/availability", label: "Availability" }] },
+    { title: "Hires", items: [{ href: "/bookings", label: "Bookings" }, { href: "/customers", label: "Customers & payments" }, { href: "/enquiries", label: "Enquiries", badge: newEnquiries }] },
+    { title: "Fleet", items: [{ href: "/vehicles", label: "Vehicles" }, { href: "/prep", label: "Prep", badge: dirtyVans(db).length }, { href: "/availability", label: "Availability" }] },
     { title: "Records", items: [{ href: "/documents", label: "Documents", badge: toReview }] },
   ];
   const current = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
@@ -66,6 +66,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="side-foot">
           <a href={SITE_URL} target="_blank" rel="noreferrer">View public website</a>
+          <button className="link-btn" type="button" onClick={() => { if (confirm("Reset the demo data? Every change made in this browser is lost.")) resetDemo(); }}>Reset demo data</button>
           <form action={signOut}><button className="link-btn" type="submit">Sign out</button></form>
         </div>
       </aside>

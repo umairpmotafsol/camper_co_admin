@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Field, PageHead, useData } from "@/components/ui";
 import { createBooking } from "@/lib/actions";
-import { EXTRA_DRIVER_FEE, PET_DEPOSIT, clashes } from "@/lib/derive";
+import { EXTRA_DRIVER_FEE, PET_DEPOSIT, clashes, creditOf, priceStay, rateText } from "@/lib/derive";
 import { gbp, nightsBetween, plural, todayISO } from "@/lib/format";
 import type { Customer } from "@/lib/types";
 
@@ -25,11 +25,19 @@ export function NewBooking() {
   const [extraDriver, setExtraDriver] = useState(false);
   const [pet, setPet] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [useCredit, setUseCredit] = useState(false);
+  const [creditAmount, setCreditAmount] = useState("");
 
   const van = db.vehicles.find((v) => v.slug === vanSlug);
   const nights = from && to ? nightsBetween(from, to) : 0;
-  const total = van && nights > 0 ? van.pricePerNight * nights + (extraDriver ? EXTRA_DRIVER_FEE : 0) : 0;
+  const stay = van && nights > 0 ? priceStay(van, from, to) : null;
+  const total = stay ? stay.hire + (extraDriver ? EXTRA_DRIVER_FEE : 0) : 0;
   const customers = [...db.customers].sort((a, b) => a.fullName.localeCompare(b.fullName));
+  const credit = customerId ? creditOf(db, customerId) : 0;
+  const creditMax = Math.min(credit, total || credit);
+  // Until they type an amount, offer as much credit as covers the hire.
+  const creditUse = useCredit && credit > 0 ? Math.min(creditAmount === "" ? creditMax : Number(creditAmount), creditMax) : 0;
+  const who = customers.find((x) => x.id === customerId);
   const set = (k: keyof Details) => (e: React.ChangeEvent<HTMLInputElement>) => setDetails({ ...details, [k]: e.target.value });
 
   function save(e: React.FormEvent) {
@@ -49,7 +57,7 @@ export function NewBooking() {
     setErrors(found);
     if (Object.keys(found).length) return;
     try {
-      const ref = createBooking({ customerId: customerId || null, customer: details, vanSlug, from, to, people, extraDriver, pet });
+      const ref = createBooking({ customerId: customerId || null, customer: details, vanSlug, from, to, people, extraDriver, pet, credit: creditUse });
       router.push(`/bookings/${ref}`);
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : "Couldn't save the booking." });
@@ -88,7 +96,7 @@ export function NewBooking() {
               <Field id="van" label="Vehicle" error={errors.van} className="wide">
                 <select id="van" className="select" value={vanSlug} onChange={(e) => setVanSlug(e.target.value)}>
                   <option value="">Choose a vehicle</option>
-                  {db.vehicles.map((v) => <option key={v.slug} value={v.slug}>{v.name} · {v.category}, sleeps {v.berths} · {gbp(v.pricePerNight)} a night</option>)}
+                  {db.vehicles.map((v) => <option key={v.slug} value={v.slug}>{v.name} · {v.category}, sleeps {v.berths} · {gbp(v.pricePerNight)} a night standard</option>)}
                 </select>
               </Field>
               <Field id="from" label="Pick-up (from 15:00)" error={errors.from}><input id="from" className="input" type="date" min={todayISO()} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
@@ -111,10 +119,23 @@ export function NewBooking() {
           <h2 id="sum-title">Summary</h2>
           <dl className="dl">
             <dt>Vehicle</dt><dd>{van?.name ?? "—"}</dd>
-            <dt>Nights</dt><dd>{nights > 0 ? nights : "—"}</dd>
+            <dt>Nights</dt><dd>{nights > 0 ? <>{nights}{stay && <span className="sub">{rateText(stay.perNight, van!.pricePerNight)}</span>}</> : "—"}</dd>
             <dt>Hire total</dt><dd><b>{total ? gbp(total) : "—"}</b></dd>
             <dt>Deposit</dt><dd>{van ? gbp(van.deposit + (pet ? PET_DEPOSIT : 0)) : "—"}</dd>
+            {creditUse > 0 && <><dt>Credit applied</dt><dd>−{gbp(creditUse)}</dd><dt>Left to pay</dt><dd><b>{gbp(Math.max(0, total - creditUse))}</b></dd></>}
           </dl>
+          {credit > 0 && (
+            <div className="notice credit-offer" role="status">
+              <p><b>{who?.fullName.split(" ")[0] ?? "This customer"} has {gbp(credit)} credit.</b> Would you like to apply it to this booking?</p>
+              <label className="check"><input type="checkbox" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} /> Apply credit</label>
+              {useCredit && (
+                <span className="money-field"><span aria-hidden="true">£</span>
+                  <input className="input" inputMode="numeric" aria-label="Credit to apply" placeholder={String(creditMax)} value={creditAmount} onChange={(e) => setCreditAmount(e.target.value.replace(/\D/g, ""))} />
+                </span>
+              )}
+              {useCredit && <p className="help">Up to {gbp(creditMax)}{total ? ", the hire total or the credit, whichever is less" : ""}. The rest stays on their account.</p>}
+            </div>
+          )}
           {errors.form && <p className="form-error" role="alert">{errors.form}</p>}
           <button className="btn btn-primary" type="submit">Save booking</button>
         </aside>

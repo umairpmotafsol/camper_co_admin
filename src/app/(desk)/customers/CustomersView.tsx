@@ -7,7 +7,7 @@ import { Download, Plus } from "@/components/Icons";
 import { RecordPaymentDialog } from "@/components/PaymentDialog";
 import { Figs, IdTag, PageHead, PayTag, Search, Tabs, Who, matches, rowLink, useData } from "@/components/ui";
 import { downloadCsv } from "@/lib/csv";
-import { bookingsOf, customerOf, customerStats, idStatus, money, sameMonth, stage } from "@/lib/derive";
+import { bookingsOf, customerOf, customerStats, idStatus, money, sameMonth, stage, creditOf } from "@/lib/derive";
 import { gbp, shortDay, todayISO } from "@/lib/format";
 import type { DB } from "@/lib/types";
 
@@ -101,6 +101,7 @@ export function CustomersView() {
                 <td className="r">{gbp(r.s.spent)}</td>
                 <td>
                   {r.s.hires === 0 ? <span className="muted">No hires</span> : <PayTag balance={r.pay.balance} paid={r.pay.paid} />}
+                  {creditOf(db, r.c.id) > 0 && <span className="sub">{gbp(creditOf(db, r.c.id))} account credit</span>}
                   {r.pay.requested > 0 && <span className="sub">{r.pay.requested >= r.pay.balance ? "Request sent" : `${gbp(r.pay.requested)} requested`}</span>}
                 </td>
                 <td>{r.s.next ? shortDay(r.s.next.from) : "—"}</td>

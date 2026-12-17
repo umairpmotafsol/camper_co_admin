@@ -3,7 +3,7 @@
 
 import vansData from "./vans-data.json";
 import { addDays, todayISO } from "./format";
-import type { Booking, Customer, CustomerDocument, DB, DamageSheet, DocumentKind, Enquiry, Payment, Vehicle } from "./types";
+import type { Booking, Customer, CustomerDocument, DB, DamageSheet, DocumentKind, Enquiry, Payment, PhotoShot, Vehicle } from "./types";
 
 const FLEET: Record<string, { registration: string; mileage: number; service: number }> = {
   jack: { registration: "YX17 CCO", mileage: 68420, service: 40 },
@@ -53,16 +53,51 @@ function sheet(kind: DamageSheet["kind"], date: string, customerName: string, mi
   };
 }
 
+/* Sample photos for the demo hire waiting on its damage report: a simple drawn van per angle,
+   with a scrape where the in photo shows new damage. Real sheets hold the photos staff take. */
+const ANGLES = ["front", "front_left", "nearside", "rear_left", "rear", "rear_right", "offside", "front_right", "windscreen", "roof", "interior", "dashboard"];
+const ANGLE_NAMES: Record<string, string> = { front: "Front", front_left: "Front left", nearside: "Left side", rear_left: "Rear left", rear: "Rear", rear_right: "Rear right", offside: "Right side", front_right: "Front right", windscreen: "Windscreen", roof: "Roof", interior: "Living area", dashboard: "Dashboard" };
+
+function samplePhoto(angle: string, stage: "out" | "in", damaged: boolean, date: string): PhotoShot {
+  const inside = angle === "interior" || angle === "dashboard";
+  const body = inside
+    ? `<rect x="60" y="150" width="360" height="110" rx="14" fill="#c9b49b"/><rect x="80" y="110" width="140" height="60" rx="10" fill="#8a6f55"/><rect x="260" y="110" width="140" height="60" rx="10" fill="#8a6f55"/>`
+    : `<rect x="70" y="90" width="340" height="150" rx="26" fill="#f4efe9" stroke="#3a332c" stroke-width="4"/><rect x="100" y="112" width="110" height="56" rx="8" fill="#9cc3d5"/><rect x="232" y="112" width="150" height="56" rx="8" fill="#9cc3d5"/><circle cx="140" cy="244" r="26" fill="#2a2622"/><circle cx="340" cy="244" r="26" fill="#2a2622"/>`;
+  const scrape = damaged ? `<path d="${inside ? "M150 200 l90 18" : "M250 196 l80 -14 m-70 22 l60 -12"}" stroke="#6b4a2f" stroke-width="5" stroke-linecap="round"/>` : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320"><rect width="480" height="320" fill="${inside ? "#efe4d6" : "#dfe9e4"}"/><rect y="250" width="480" height="70" fill="#b9b2a6"/>${body}${scrape}<rect x="0" y="0" width="480" height="34" fill="rgba(23,19,15,.55)"/><text x="14" y="23" font-family="sans-serif" font-size="16" font-weight="700" fill="#fff">Sample photo · ${ANGLE_NAMES[angle]} · ${stage}</text></svg>`;
+  return { image: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg), name: `${angle}-${stage}.jpg`, takenAt: date + "T15:20:00.000Z" };
+}
+
+/** The demo hire's out sheet: clean, with a photo for every angle. */
+function assessOut(date: string, name: string, mileage: number): DamageSheet {
+  return { ...sheet("collection", date, name, mileage), shots: Object.fromEntries(ANGLES.map((a) => [a, samplePhoto(a, "out", false, date)])) };
+}
+
+/** The demo hire's in sheet: a scrape and a cracked bumper, a stained cushion, half a tank, needs a clean. */
+function assessIn(date: string, name: string, mileage: number): DamageSheet {
+  const s = sheet("return", date, name, mileage);
+  s.fuel = "half";
+  s.cleanliness = "needs_cleaning";
+  s.exterior.nearside = { condition: "minor", note: "Scrape on the habitation door, about 15cm" };
+  s.exterior.rear = { condition: "major", note: "Cracked rear bumper, left corner" };
+  s.interior.beds = { check: "attention", note: "Stain on the rear seat cushion" };
+  const hurt = new Set(["nearside", "rear", "rear_left", "interior"]);
+  s.shots = Object.fromEntries(ANGLES.map((a) => [a, samplePhoto(a, "in", hurt.has(a), date)]));
+  return s;
+}
+
 type Plan = {
   ref: string; customer: string; van: string; start: number; nights: number;
   status?: Booking["status"]; paid?: number; pending?: number; out?: "on" | "back";
+  /** Returned yesterday with new damage on the in sheet and the deposit still held: the damage report demo. */
+  assess?: boolean;
   source?: Booking["source"]; people?: number; agreement?: Booking["agreement"]["status"]; licence?: boolean; notes?: string;
 };
 
 const PLANS: Plan[] = [
   { ref: "TC-7QK2MP", customer: "c05", van: "shirley", start: -5, nights: 7, out: "on" },
   { ref: "TC-R4NB8D", customer: "c01", van: "robyn", start: -3, nights: 6, out: "on", people: 5 },
-  { ref: "TC-W2HF6X", customer: "c08", van: "freddie", start: 2, nights: 4, licence: true, agreement: "signed" },
+  { ref: "TC-W2HF6X", customer: "c08", van: "freddie", start: 2, nights: 4, licence: true },
   { ref: "TC-M8DH3L", customer: "c03", van: "millie", start: 4, nights: 5, paid: 200, pending: 400, licence: true, agreement: "draft", notes: "Balance promised by bank transfer before Friday." },
   { ref: "TC-J6TY9A", customer: "c07", van: "jack", start: 6, nights: 3, paid: 60, pending: 120 },
   { ref: "TC-H3PB7N", customer: "c10", van: "honey", start: 9, nights: 4, people: 4 },
@@ -70,14 +105,15 @@ const PLANS: Plan[] = [
   { ref: "TC-K5RD2Q", customer: "c11", van: "kevin", start: 18, nights: 7, paid: 300, pending: 540, people: 3, licence: true },
   { ref: "TC-L7FC8S", customer: "c02", van: "lottie", start: 25, nights: 5 },
   { ref: "TC-D4MS6V", customer: "c09", van: "kayden", start: 27, nights: 5, people: 4, licence: true },
+  { ref: "TC-U5KD8P", customer: "c04", van: "poppy", start: -5, nights: 4, out: "back", assess: true },
   { ref: "TC-F2WM9B", customer: "c08", van: "freddie", start: -26, nights: 4, out: "back" },
   { ref: "TC-B8DH4T", customer: "c03", van: "millie", start: -49, nights: 4, out: "back" },
   { ref: "TC-Y3TE7G", customer: "c12", van: "jack", start: -66, nights: 3, out: "back" },
   { ref: "TC-N6HC2R", customer: "c06", van: "poppy", start: -89, nights: 4, out: "back" },
   { ref: "TC-S9RD5K", customer: "c11", van: "kevin", start: -129, nights: 7, out: "back", people: 4 },
   { ref: "TC-G5BN3W", customer: "c01", van: "honey", start: -146, nights: 4, out: "back", people: 5 },
-  { ref: "TC-V7EB4Z", customer: "c04", van: "lottie", start: 40, nights: 4, status: "pending", source: "website" },
-  { ref: "TC-A3TE8U", customer: "c12", van: "millie", start: 35, nights: 3, status: "pending", source: "website" },
+  { ref: "TC-V7EB4Z", customer: "c04", van: "lottie", start: 40, nights: 4, source: "website" },
+  { ref: "TC-A3TE8U", customer: "c12", van: "millie", start: 35, nights: 3, source: "website" },
 ];
 
 export function seed(): DB {
@@ -88,6 +124,8 @@ export function seed(): DB {
     registration: FLEET[v.slug].registration,
     category: v.category as Vehicle["category"],
     status: v.slug === "honey" ? "in_prep" : "available",
+    // Poppy came back yesterday from the damage report demo and is part-way through her clean.
+    ...(v.slug === "poppy" ? { prep: { status: "dirty" as const, reference: "TC-U5KD8P", since: addDays(t, -1) + "T11:20:00.000Z", done: ["bathroom", "cassette", "cab"] } } : {}),
     berths: v.berths,
     seats: v.seats,
     transmission: v.transmission as Vehicle["transmission"],
@@ -137,7 +175,7 @@ export function seed(): DB {
       createdAt: created + "T10:00:00.000Z",
       pricePerNight: v.pricePerNight,
       deposit: v.deposit,
-      depositStatus: returned ? "refunded" : onHire ? "held" : "not_taken",
+      depositStatus: returned && !p.assess ? "refunded" : returned || onHire ? "held" : "not_taken",
       licenceCheck: p.licence || p.out ? { checkedAt: addDays(from, -7), endorsements: 0 } : null,
       agreement: {
         status: p.out ? "signed" : p.agreement ?? "none",
@@ -147,8 +185,8 @@ export function seed(): DB {
       },
       damage: p.out
         ? {
-            collection: sheet("collection", from, c.fullName, v.mileage - (returned ? 900 : 0)),
-            ...(returned ? { return: sheet("return", to, c.fullName, v.mileage - 400) } : {}),
+            collection: p.assess ? assessOut(from, c.fullName, v.mileage - 640) : sheet("collection", from, c.fullName, v.mileage - (returned ? 900 : 0)),
+            ...(returned ? { return: p.assess ? assessIn(to, c.fullName, v.mileage) : sheet("return", to, c.fullName, v.mileage - 400) } : {}),
           }
         : {},
       notes: p.notes ?? "",
@@ -156,7 +194,7 @@ export function seed(): DB {
     if (status !== "confirmed") continue;
     const paid = p.paid ?? total;
     payments.push({ id: `p${pid++}`, reference: p.ref, date: addDays(created, 1), kind: paid < total ? "Part payment" : "Hire charge", method: paid < total ? "Bank transfer" : "Stripe", amount: paid, status: "received" });
-    if (returned) payments.push({ id: `p${pid++}`, reference: p.ref, date: addDays(to, 2), kind: "Deposit refund", method: "Card", amount: v.deposit, status: "received" });
+    if (returned && !p.assess) payments.push({ id: `p${pid++}`, reference: p.ref, date: addDays(to, 2), kind: "Deposit refund", method: "Card", amount: v.deposit, status: "received" });
     if (p.pending) payments.push({ id: `p${pid++}`, reference: p.ref, date: addDays(t, -6), kind: "Balance", method: "Stripe", amount: p.pending, status: "pending" });
   }
 

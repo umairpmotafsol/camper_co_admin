@@ -7,6 +7,8 @@ import type { DB } from "./types";
 
 /** A balance counts as overdue once pick-up is this many days away. */
 export const BALANCE_DUE_DAYS = 14;
+/** Website bookings made in the last this many days show as new. */
+export const NEW_BOOKING_DAYS = 7;
 
 export type NoticeKind = "payment" | "document" | "booking" | "enquiry";
 
@@ -54,12 +56,14 @@ export function allNotices(db: DB, today = todayISO()): Notice[] {
     });
   }
 
+  // Website bookings are confirmed straight away; this just lets the team know one came in.
+  const since = addDays(today, -NEW_BOOKING_DAYS);
   for (const b of db.bookings) {
-    if (b.status !== "pending") continue;
+    if (b.source !== "website" || b.status !== "confirmed" || b.createdAt.slice(0, 10) < since) continue;
     list.push({
-      id: `req:${b.reference}`,
+      id: `new:${b.reference}`,
       kind: "booking",
-      title: "New booking request",
+      title: "New booking from the website",
       detail: `${name(b.customerId)} · ${vehicleOf(db, b.vanSlug)?.name ?? b.vanSlug} · ${shortDay(b.from)}`,
       href: `/bookings/${b.reference}`,
       at: b.createdAt,

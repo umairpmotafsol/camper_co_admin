@@ -27,3 +27,26 @@
   .segment button:not([aria-pressed="true"]) { display: none; }
   .segment { border: 0; }
 }
+
+/* ---------- signing on the pad ---------- */
+.agree-status { display: grid; gap: 6px; margin-bottom: 20px; max-width: 820px; }
+.agree-status .link-btn { justify-self: start; }
+.sign-live { display: grid; gap: 14px; margin-top: 26px; scroll-margin-top: 20px; }
+.sign-live .sign { margin-top: 4px; align-items: end; }
+.sign-live .check.has-error span { color: var(--danger); }
+.sign-live .form-error { margin: 0; padding-left: 18px; }
+.sig-pad { position: relative; }
+.sig-canvas { display: block; width: 100%; height: 120px; border: 1.5px dashed var(--field); border-bottom: 1.5px solid var(--ink); border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: #fffdfa; touch-action: none; cursor: crosshair; }
+.has-error .sig-canvas, .has-error .sig-name { border-color: var(--danger); }
+.sig-hint { position: absolute; left: 12px; bottom: 10px; color: #b9aa99; font-weight: 700; font-size: .9rem; pointer-events: none; }
+.sig-clear { position: absolute; right: 10px; top: 6px; font-size: .85rem; }
+.sig-clear[disabled] { visibility: hidden; }
+.sig-name { height: 52px; border-width: 0 0 1.5px; border-color: var(--ink); border-radius: 0; background: transparent; font-family: var(--display); font-size: 1.4rem; padding: 0 0 8px; align-content: end; }
+.sig-name:focus { box-shadow: none; outline: 3px solid var(--brand-deep); outline-offset: 2px; }
+.sig-img { display: block; height: 90px; width: auto; max-width: 100%; border-bottom: 1.5px solid var(--ink); }
+.sig-staff { height: 90px; display: flex; align-items: flex-end; padding-bottom: 6px; border-bottom: 1.5px solid var(--ink); font-family: var(--display); font-size: 1.4rem; color: var(--ink) !important; margin: 0 !important; }
+.sig-block { display: grid; gap: 6px; }
+.sig-block p { font-size: .85rem; color: var(--stone); }
+.sig-block p.sig-staff { font-size: 1.4rem; }
+.print-only { display: none !important; }
+@media print { .print-only { display: grid !important; } }

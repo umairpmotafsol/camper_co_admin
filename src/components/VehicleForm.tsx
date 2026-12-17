@@ -77,7 +77,7 @@ export function VehicleForm({ initial, onHire, submitLabel, onSubmit, onDiscard,
         <section className="panel sticker form" aria-labelledby="vp-title">
           <h2 id="vp-title">Pricing</h2>
           <div className="form-grid">
-            <Field id="price" label="Price per night (£)" error={errors.pricePerNight} help={v.pricePerNight ? `Shown on the website as ${gbp(v.pricePerNight)} a night. Existing bookings keep their price.` : undefined}>
+            <Field id="price" label="Standard price per night (£)" error={errors.pricePerNight} help={v.pricePerNight ? `The standard ${gbp(v.pricePerNight)} a night, used on any date without its own price under Prices by date. Existing bookings keep their price.` : undefined}>
               <input id="price" className="input" inputMode="numeric" value={v.pricePerNight || ""} onChange={num("pricePerNight")} />
             </Field>
             <Field id="deposit" label="Security deposit (£)" help="Refundable, taken at collection."><input id="deposit" className="input" inputMode="numeric" value={v.deposit || ""} onChange={num("deposit")} /></Field>

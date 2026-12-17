@@ -19,7 +19,7 @@ export default function NotificationsPage() {
     <>
       <PageHead
         title="Notifications"
-        intro={`Overdue balances (unpaid ${BALANCE_DUE_DAYS} days before pick-up), new document uploads, booking requests and enquiries.`}
+        intro={`Overdue balances (unpaid ${BALANCE_DUE_DAYS} days before pick-up), new document uploads, new website bookings and enquiries.`}
         actions={unread.length > 0 && <button className="btn" type="button" onClick={() => markNoticesRead(unread.map((n) => n.id))}>Mark all as read</button>}
       />
       <div className="toolbar">
