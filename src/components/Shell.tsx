@@ -9,6 +9,7 @@ import { dirtyVans } from "@/lib/prep";
 import { SITE_URL } from "@/lib/site";
 import { useDB, resetDemo } from "@/lib/store";
 import { Bell } from "./Bell";
+import { TableLabels } from "./TableLabels";
 import { Clipboard, Close, Grid, Menu, SearchIcon, Sparkle } from "./Icons";
 
 /** Sidebar, bell and the work area. src/proxy.ts sends signed-out visitors to /login before this renders. */
@@ -86,6 +87,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <main className="main" id="main">
         <div className="main-bar"><Bell /></div>
         {children}
+        <TableLabels />
       </main>
       <nav className="tabbar" aria-label="Quick links">
         {[

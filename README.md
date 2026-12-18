@@ -92,3 +92,5 @@ Tables with the `t-stack` class (dashboard lists, Bookings) turn into cards unde
 ### Phone layout
 
 Under 1000px wide the sidebar is replaced by a top bar (menu button, search, bell) and a floating bottom tab bar (Dashboard, Bookings, Prep, More). Searching a booking reference opens it; anything else opens `/bookings?q=`. Under 760px the dashboard figures become a 2×2 grid of cards and booking lists use `BookingCard` (number plate and status, name and amount, van and dates, then the paperwork buttons) instead of tables. `/bookings?show=on_hire|upcoming|refund|returned|cancelled` opens a tab directly.
+
+Every `table.t` becomes a stack of labelled cards under 760px: `TableLabels` (in the shell) copies each column heading onto its cells as `data-label`. Add `t-keep` to a table that must stay a table (the agreement's charges). Availability shows one van's month calendar on phones instead of the fleet grid. Checked at 360px: no page is wider than the screen.

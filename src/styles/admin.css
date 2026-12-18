@@ -500,3 +500,39 @@ dialog.dlg:has(.zoom-pair) { width: min(760px, calc(100vw - 32px)); }
   .toolbar .tabs::-webkit-scrollbar { display: none; }
   .toolbar .search { width: 100%; min-width: 0; }
 }
+
+/* ---------- phones: nothing wider than the screen ---------- */
+.fleet-phone { display: none; }
+@media (max-width: 1100px) { .cols, .dash-row { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .shell { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  /* Every table becomes a stack of cards, each cell labelled with its column (see TableLabels). */
+  .table-wrap:has(> .t:not(.t-keep)) { overflow: visible; border: 0; background: none; box-shadow: none; }
+  .t:not(.t-keep), .t:not(.t-keep) tbody { display: block; }
+  .t:not(.t-keep) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .t:not(.t-keep) tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; margin-bottom: 10px; padding: 14px; border-radius: 18px; background: var(--white); box-shadow: 0 1px 2px rgba(23, 19, 15, .05), 0 4px 14px rgba(23, 19, 15, .05); }
+  .t:not(.t-keep) td { display: block; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .t:not(.t-keep) td[data-label]:not([data-label=""])::before { content: attr(data-label); display: block; margin-bottom: 3px; font-size: .72rem; font-weight: 800; color: var(--stone); }
+  .t:not(.t-keep) td:first-child, .t:not(.t-keep) td:has(.btn, .form-actions, form, .row-actions) { grid-column: 1 / -1; }
+  .t:not(.t-keep) td.r { text-align: left; }
+  .t:not(.t-keep) td .row-actions, .t:not(.t-keep) td .form-actions { justify-content: flex-start; }
+  .t:not(.t-keep) tr.empty-row { display: block; }
+  .t:not(.t-keep) tr.empty-row td { text-align: center; }
+  .t:not(.t-keep) tbody tr.is-link:hover td { background: none; }
+  .row-worse { box-shadow: inset 4px 0 0 var(--danger), 0 4px 14px rgba(23, 19, 15, .05) !important; }
+  /* The agreement's charges stay a table, squeezed to fit. */
+  .paper .table-wrap { overflow: visible; }
+  .t-keep th, .t-keep td { padding: 7px 6px; font-size: .84rem; overflow-wrap: anywhere; }
+  /* Availability: one van at a time. */
+  .fleet, .fleet-toolbar { display: none; }
+  .fleet-phone { display: grid; gap: 14px; }
+  .fleet-phone + .fleet-toolbar + .fleet + .t-foot { display: none; }
+}
+@media (max-width: 760px) {
+  /* Long button labels and tags wrap instead of pushing the page wider. */
+  .btn { white-space: normal; text-align: center; }
+  .suggest .btn { text-align: left; }
+  .tag { white-space: normal; }
+  .stack > *, .panel, .sticker { min-width: 0; }
+  .t:not(.t-keep) td:has(.doc-tags) { grid-column: 1 / -1; }
+}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { BlockCalendar } from "@/components/BlockCalendar";
 import { ArrowLeft, ArrowRight } from "@/components/Icons";
 import { Figs, PageHead, useData } from "@/components/ui";
 import { clearMonthBlocks, toggleBlock } from "@/lib/actions";
@@ -12,6 +13,8 @@ export default function AvailabilityPage() {
   const db = useData();
   const t = todayISO();
   const [view, setView] = useState(() => ({ y: parseDay(t).getUTCFullYear(), m: parseDay(t).getUTCMonth() }));
+  const [pick, setPick] = useState(db.vehicles[0]?.slug ?? "");
+  const picked = db.vehicles.find((v) => v.slug === pick);
   const count = new Date(Date.UTC(view.y, view.m + 1, 0, 12)).getUTCDate();
   const days = Array.from({ length: count }, (_, i) => isoOf(new Date(Date.UTC(view.y, view.m, i + 1, 12))));
   const month = days[0].slice(0, 7);
@@ -34,7 +37,17 @@ export default function AvailabilityPage() {
         { label: "On hire", value: onHire },
         { label: "Blocked or off the road", value: unavailable, note: "blocked today, in prep or off road" },
       ]} />
-      <div className="toolbar">
+      {/* Phones: one van at a time, as a month calendar. */}
+      <div className="fleet-phone">
+        <div className="field">
+          <label htmlFor="pick-van">Vehicle</label>
+          <select id="pick-van" className="select" value={pick} onChange={(e) => setPick(e.target.value)}>
+            {db.vehicles.map((v) => <option key={v.slug} value={v.slug}>{v.name} · {v.registration}</option>)}
+          </select>
+        </div>
+        {picked && <section className="panel sticker"><BlockCalendar vehicle={picked} /></section>}
+      </div>
+      <div className="toolbar fleet-toolbar">
         <div className="month-nav">
           <button className="icon-btn" type="button" aria-label="Previous month" onClick={() => move(-1)}><ArrowLeft /></button>
           <b>{monthLabel(view.y, view.m)}</b>

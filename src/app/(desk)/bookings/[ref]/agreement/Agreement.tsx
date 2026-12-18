@@ -95,7 +95,7 @@ export function Agreement({ params }: { params: Promise<{ ref: string }> }) {
 
         <h2>Charges</h2>
         <div className="table-wrap">
-          <table className="t">
+          <table className="t t-keep">
             <thead><tr><th>Description</th><th>Rate</th><th className="r">Qty</th><th className="r">Amount</th></tr></thead>
             <tbody>
               <tr><td>Hire charge, {v.name}</td><td>{m.rate ?? `${gbp(m.pricePerNight)}/night`}</td><td className="r">{m.nights}</td><td className="r">{gbp(m.hire)}</td></tr>
